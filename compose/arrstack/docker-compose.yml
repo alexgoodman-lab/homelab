@@ -52,9 +52,6 @@ services:
     container_name: Seerr
     init: true
     restart: unless-stopped
-    environment:
-      - AUTH_COOKIE_SAMESITE=None
-      - AUTH_COOKIE_SECURE=true
     ports:
       - "5055:5055"
     volumes:

@@ -56,3 +56,9 @@ This also adds a safety net. If the 8 TB drive isn't mounted, those folders don'
 - The dashboard uses a Proxmox account that can look but not change anything
 - Samba gets photos and backups **read-only**, so malware on my PC can't change them through the shares
 - Containers install Debian's security updates by themselves
+
+### Risks I know about
+
+- **Dockge controls every app.** It needs the Docker socket to do its job, so anyone who gets into Dockge controls the whole Docker container. It has its own login, and it's only reachable at home or through Tailscale. The container is unprivileged, which helps protect Proxmox itself.
+- **Most apps use plain HTTP at home.** Someone already on my network could read that traffic. From outside, Tailscale encrypts it.
+- **Many apps use the `latest` version.** They only change when I update them, but a bad release could still break something. Pinning versions is on my to-do list.

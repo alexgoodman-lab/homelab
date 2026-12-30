@@ -22,4 +22,5 @@ docker ps                      # apps, inside container 101
 docker logs APP --tail 50      # what an app is complaining about
 docker compose config -q       # check a compose file before using it
 findmnt /mnt/pve/data          # is the 8 TB drive mounted?
+journalctl -t backup-check     # what the backup check said
 ```

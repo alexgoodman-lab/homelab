@@ -25,6 +25,14 @@ Movies and shows aren't backed up, since they can be replaced.
 
 **Two kinds of monitoring:** Uptime Kuma runs on the server and asks "are you there?" Healthchecks.io works the other way around: the server checks in, and I get a message when it goes quiet. That still works when the whole server is down. Both send their alerts to Discord.
 
+**When something fails:** the message says what's wrong, and each server script also writes to Proxmox's own log. `journalctl -t backup-check` shows the last runs.
+
+## What's inside the backups
+
+- **Container backups hold secrets.** A full copy of a container includes its API keys and passwords. They aren't encrypted on the 8 TB drive, so over the network only one Samba account can read them, and nobody can change them.
+- **The second and off-site copies are encrypted** by Kopia before they're written, so OneDrive only ever holds encrypted files.
+- **The Proxmox settings copy leaves out** private keys, API token secrets and two-factor secrets.
+
 ## Testing the restores
 
 - **Container:** restored Pi-hole as a second, temporary container with its own address, checked that it answered DNS and blocked ads, then removed it
