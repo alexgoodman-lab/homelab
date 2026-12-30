@@ -1,0 +1,18 @@
+- greeting:
+    text_size: xl
+    text: " // HOMELAB"
+- datetime:
+    text_size: lg
+    format:
+      weekday: short
+      month: short
+      day: numeric
+      hour: numeric
+      minute: 2-digit
+- openmeteo:
+    label: "<YOUR_CITY>"
+    latitude: <LATITUDE>
+    longitude: <LONGITUDE>
+    timezone: America/Vancouver
+    units: metric
+    cache: 5

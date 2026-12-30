@@ -1,0 +1,241 @@
+/* SPARK // HOMELAB  v3.3 */
+
+/* 1. Design tokens: change colours here */
+:root {
+  --line: #1c1f22;      /* card borders */
+  --card: #0a0b0c;      /* card background */
+  --text: #f2f3f4;      /* numbers */
+  --muted: #858b92;     /* labels and titles */
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  --graph: 34 197 94;   /* graph line, as R G B */
+}
+
+/* 2. Base */
+html, body, #__next, #page_wrapper, #inner_wrapper { background: #000 !important; }
+body { font-variant-numeric: tabular-nums; }
+.service-tags, .service-stats, #footer { display: none !important; }
+
+/* 3. Header: the word SPARK comes from here, the rest from widgets.yaml */
+#information-widgets { padding: 1.5rem 0 0.5rem !important; align-items: center; }
+#widgets-wrap > :first-child span { color: var(--muted) !important; font-size: 1.35rem; font-weight: 400; letter-spacing: 0.16em; }
+#widgets-wrap > :first-child span::before { content: "SPARK"; color: var(--text); font-weight: 700; }
+
+/* Health line: the text and colour are set by custom.js */
+#widgets-wrap > :first-child { display: flex !important; flex-direction: row !important; align-items: center !important; flex-wrap: wrap; row-gap: .4rem; }
+#widgets-wrap > :first-child[data-health]::after { content: "\25CF\00A0\00A0" attr(data-health); font-size: .74rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .32rem .8rem; margin-left: .4rem; }
+#widgets-wrap > :first-child[data-level="ok"]::after { color: var(--ok); }
+#widgets-wrap > :first-child[data-level="warn"]::after { color: var(--warn); border-color: var(--warn); }
+#widgets-wrap > :first-child[data-level="bad"]::after { color: var(--bad); border-color: var(--bad); }
+
+/* 4. Section titles */
+.service-group-name, .bookmark-group-name { font-size: 0.72rem !important; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted) !important; font-weight: 500 !important; }
+.services-group button svg, .bookmark-group button svg { display: none; }
+
+/* 5. Cards */
+.services-list { gap: .5rem !important; margin-top: .6rem !important; }
+.service, .service-card { margin: 0 !important; }
+.service-card { height: 100% !important; background: var(--card) !important; border: 1px solid var(--line); border-radius: 12px !important; box-shadow: none !important; padding: 0.35rem 0.4rem; transition: border-color .15s; }
+.service-card:hover { border-color: #3a4046; }
+.service-icon { width: 2.25rem !important; }
+.service-icon > div { width: 20px !important; height: 20px !important; opacity: .75; }
+.service-name { color: #c9cdd2 !important; white-space: nowrap; }
+.service-block { background: transparent !important; }
+.service-block-value { font-size: 1.15rem !important; font-weight: 600 !important; color: var(--text) !important; line-height: 1.5rem; white-space: nowrap; }
+.service-block-label { font-size: 0.62rem !important; letter-spacing: .08em; color: var(--muted) !important; opacity: 1 !important; font-weight: 500 !important; white-space: nowrap; }
+
+/* Numbers change colour only when a rule in services.yaml is broken */
+[data-highlight-level="warn"] .service-block-value { color: var(--warn) !important; }
+[data-highlight-level="danger"] .service-block-value { color: var(--bad) !important; }
+
+/* 6. Graphs */
+.chart { --color-500: var(--graph); --color-700: var(--graph); --color-800: 20 83 45; height: 122px !important; }
+.chart .opacity-50 { display: none; }
+.chart .opacity-75 { opacity: 1; }
+.chart .recharts-surface { opacity: .7; }
+.chart .bottom-3, .chart .bottom-3 * { font-size: 1.15rem !important; font-weight: 600 !important; color: var(--text) !important; line-height: 1.4rem; }
+.chart .bottom-3.right-3 { top: -1.95rem; bottom: auto; }
+[data-name="Temperature"][data-level="warn"] .chart .bottom-3 * { color: var(--warn) !important; }
+[data-name="Temperature"][data-level="bad"] .chart .bottom-3 * { color: var(--bad) !important; }
+/* The Memory graph is hidden, because the Proxmox row already shows memory.
+   Delete the next line to bring it back. */
+[data-name="Memory"] { display: none; }
+[data-name="Memory"] .recharts-area:last-of-type { display: none; }
+[data-name="Network"] .recharts-surface { transform: scaleY(.68); transform-origin: bottom; }
+[data-name="Network"] .chart .bottom-3, [data-name="Network"] .chart .bottom-3 * { font-size: .95rem !important; }
+[data-name="Network"] .chart .bottom-3.left-3 { top: -1.8rem; bottom: auto; left: auto; right: 8.5rem; }
+[data-name="Network"] .chart .bottom-3.right-3 { top: -1.8rem; }
+
+/* 7. Cockpit grid. Sections are placed by their order in settings.yaml:
+      1 Live, 2 Status, 3 Storage, 4 Apps, 5 Dock, 6 Recovery (shown above Apps) */
+@media (min-width: 800px) {
+  .container { max-width: 1760px !important; }
+  #layout-groups { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.1rem 1rem; margin: .5rem 2rem 0 !important; }
+  #layout-groups > * { width: auto !important; max-width: none !important; flex: none !important; padding: 0 .25rem !important; grid-column: 1 / -1; min-width: 0; }
+  #layout-groups > :nth-child(1) { grid-column: 1 / 9; }
+  #layout-groups > :nth-child(2) { grid-column: 9 / 13; display: flex; flex-direction: column; }
+  #layout-groups > :nth-child(2) .service-card > :has(.service-container), #layout-groups > :nth-child(3) .service-card > :has(.service-container),
+  #layout-groups > :nth-child(2) .service-container, #layout-groups > :nth-child(3) .service-container { flex: 1; min-width: 0; }
+  #layout-groups > :nth-child(-n+3) .services-list { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  /* Network gets the full width, because it's the graph that moves */
+  [data-name="Memory"] + [data-name="Network"] { grid-column: 1 / -1; }
+  /* Apps: always one row, however many cards there are */
+  #layout-groups > :nth-child(4) .services-list { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  #layout-groups > :nth-child(4) .services-list:has(> :nth-child(5)) .service-block-value { font-size: 1rem !important; }
+  #layout-groups > :nth-child(4) .services-list:has(> :nth-child(5)) .service-block { padding: 0 !important; margin: .25rem 0 !important; }
+
+  /* Status: one line per service, filling the same height as the graphs */
+  #layout-groups > :nth-child(2) .services-list { grid-template-columns: 1fr !important; height: 100%; grid-auto-rows: 1fr; }
+  #layout-groups > :nth-child(2) .service-card { min-height: 81.5px; display: flex; align-items: center; }
+  #layout-groups > :nth-child(2) .service-title { flex: 0 0 44%; }
+
+  /* Storage: one line plus a usage bar */
+  #layout-groups > :nth-child(3) .service-card { display: flex; align-items: center; padding-bottom: .9rem; position: relative; overflow: hidden; }
+  #layout-groups > :nth-child(3) .service-title { flex: 0 0 30%; }
+  #layout-groups > :nth-child(3) .service-card::before,
+  #layout-groups > :nth-child(3) .service-card::after { content: ""; position: absolute; left: .9rem; bottom: .55rem; height: 5px; border-radius: 3px; }
+  #layout-groups > :nth-child(3) .service-card::before { right: .9rem; background: #1b1e21; }
+  #layout-groups > :nth-child(3) .service-card::after { width: calc((100% - 1.8rem) * var(--used, 0) / 100); min-width: 5px; background: var(--bar, var(--ok)); }
+}
+
+/* Smaller windows: tighter numbers so nothing is cut off */
+@media (min-width: 800px) and (max-width: 1500px) {
+  .service-block-value { font-size: 1rem !important; }
+  #layout-groups > :nth-child(4) .service-block { padding: 0 !important; margin: .25rem 0 !important; }
+  /* Five or more apps: show the first two numbers on each */
+  #layout-groups > :nth-child(4) .services-list:has(> :nth-child(5)) .service-block:nth-child(n+3) { display: none; }
+}
+/* Large monitors: wider page, taller graphs, bigger numbers */
+@media (min-width: 2200px) and (min-height: 1000px) {
+  .container { max-width: 2240px !important; }
+  .chart { height: 190px !important; }
+  #layout-groups > :nth-child(2) .service-card { min-height: 117px; }
+  .service-block-value, .chart .bottom-3, .chart .bottom-3 * { font-size: 1.4rem !important; line-height: 1.8rem; }
+  .service-block-label { font-size: .72rem !important; }
+  .service-name { font-size: 1rem !important; }
+  [data-name="Network"] .chart .bottom-3, [data-name="Network"] .chart .bottom-3 * { font-size: 1.15rem !important; }
+  [data-name="Network"] .chart .bottom-3.left-3 { right: 10.5rem; }
+}
+/* Phones: status first, then everything stacked */
+@media (max-width: 799px) {
+  #layout-groups > :nth-child(2) { order: -1; }
+  .chart { height: 80px !important; }
+}
+
+/* 8. Dock: quiet links to places that have no card */
+#layout-groups .bookmark-group ul, #layout-groups .bookmark-list { display: flex !important; justify-content: center; gap: .5rem; margin: .2rem 0 0 !important; }
+.bookmark a { margin: 0 !important; background: transparent !important; border: 1px solid var(--line); border-radius: 999px !important; box-shadow: none !important; overflow: hidden; }
+.bookmark a:hover { border-color: #3a4046; }
+.bookmark-icon { background: transparent !important; width: 2.4rem !important; padding-left: .5rem; }
+.bookmark-icon > div { width: 16px !important; height: 16px !important; opacity: .65; }
+.bookmark-text { background: transparent !important; }
+.bookmark-name { color: #c9cdd2; padding: .45rem 1rem .45rem .35rem !important; font-size: .75rem !important; }
+.bookmark-description { display: none; }
+
+/* 9. Pixel display: same layout on one screen */
+@media (max-height: 600px) and (min-width: 800px) {
+  html, body { overflow: hidden !important; }
+  #information-widgets { padding: .7rem 1.15rem 0 !important; margin: 0 !important; }
+  #layout-groups { margin: .2rem .9rem 0 !important; gap: .5rem; }
+  .services-group button { display: none !important; }
+  .services-list { margin-top: 0 !important; }
+  #layout-groups > :nth-child(5) { display: none !important; }
+  [data-name="Speedtest"] .service-block:nth-child(3) { display: none; }   /* ping: no room */
+  #widgets-wrap > :first-child[data-health]::after { font-size: .66rem; padding: .25rem .65rem; margin-left: 0; }
+  #layout-groups > :nth-child(3) .service-card { padding-bottom: 1.15rem; }
+  .chart { height: 88px !important; }
+  #layout-groups > :nth-child(2) .service-card { min-height: 64.75px; }
+  #layout-groups > :nth-child(4) .service-card { padding-bottom: .6rem; }
+  .chart .recharts-wrapper { pointer-events: none !important; }
+  .service-block { margin: 0 !important; padding: 0 !important; }
+  .service-block-value, .chart .bottom-3, .chart .bottom-3 * { font-size: 1.05rem !important; }
+  .service-block-label { font-size: .58rem !important; }
+  #layout-groups > :nth-child(4) .service-block-value { font-size: .98rem !important; }
+  #layout-groups > :nth-child(4) .services-list:has(> :nth-child(5)) .service-block-value { font-size: .88rem !important; }
+  #inner_wrapper { animation: drift 16min steps(1) infinite; }
+  body.night #inner_wrapper { opacity: .4; }
+}
+@keyframes drift {
+  0% { transform: translate(0,0); } 12.5% { transform: translate(4px,2px); } 25% { transform: translate(8px,5px); }
+  37.5% { transform: translate(4px,8px); } 50% { transform: translate(0,10px); } 62.5% { transform: translate(-4px,8px); }
+  75% { transform: translate(-8px,5px); } 87.5% { transform: translate(-4px,2px); }
+}
+
+/* Large monitors: Apps numbers match the rest */
+@media (min-width: 2200px) and (min-height: 1000px) {
+  #layout-groups > :nth-child(4) .services-list:has(> :nth-child(5)) .service-block-value { font-size: 1.35rem !important; }
+}
+
+/* Recovery row */
+#layout-groups > :nth-child(4) { order: 2; }
+#layout-groups > :nth-child(5) { order: 3; }
+#layout-groups > :nth-child(6) { order: 1; }
+@media (min-width: 800px) {
+  #layout-groups > :nth-child(6) .services-list { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  #layout-groups > :nth-child(6) .service-card { display: flex; align-items: center; }
+  #layout-groups > :nth-child(6) .service-card > :has(.service-container), #layout-groups > :nth-child(6) .service-container { flex: 1; min-width: 0; }
+  #layout-groups > :nth-child(6) .service-title { flex: 0 0 auto; }
+  #layout-groups > :nth-child(6) .service-block-value { font-size: 1rem !important; }
+}
+@media (min-width: 800px) and (max-width: 1500px) {
+  #layout-groups > :nth-child(6) .service-block { padding: 0 !important; margin: .25rem 0 !important; }
+  #layout-groups > :nth-child(6) .service-block-value { font-size: .85rem !important; }
+  #layout-groups > :nth-child(6) [data-highlight-level="warn"] + .service-block { display: none; }
+}
+/* Pixel: slimmer graphs make room for one thin row */
+@media (max-height: 600px) and (min-width: 800px) {
+  .chart { height: 64px !important; }
+  #layout-groups > :nth-child(2) .service-card { min-height: 52.75px; }
+  #layout-groups > :nth-child(6) .service-card { height: 40px !important; min-height: 0; padding: 0 .3rem; }
+  #layout-groups > :nth-child(6) .service-block-label, #layout-groups > :nth-child(6) .service-block:nth-child(2) { display: none; }
+}
+
+/* Phone layout */
+@media (max-width: 799px) {
+  #information-widgets { padding: .9rem .6rem .3rem !important; margin: 0 !important; }
+  #layout-groups { margin: 0 .3rem 1rem !important; display: flex !important; flex-direction: column; flex-wrap: nowrap !important; gap: .55rem; }
+  #layout-groups > * { width: 100% !important; max-width: none !important; flex: none !important; padding: 0 .3rem !important; }
+  /* Order: Status, links, Recovery, Storage, Apps, graphs */
+  #layout-groups > :nth-child(2) { order: 1; }
+  #layout-groups > :nth-child(5) { order: 2; }
+  #layout-groups > :nth-child(6) { order: 3; }
+  #layout-groups > :nth-child(3) { order: 4; }
+  #layout-groups > :nth-child(4) { order: 5; }
+  #layout-groups > :nth-child(1) { order: 6; }
+  .services-list { gap: .4rem !important; margin-top: .35rem !important; }
+  /* One line per card */
+  #layout-groups > :is(:nth-child(2), :nth-child(3), :nth-child(6)) .service-card { display: flex; align-items: center; min-height: 0; padding: .1rem .3rem; }
+  #layout-groups > :is(:nth-child(2), :nth-child(3), :nth-child(6)) .service-card > :has(.service-container),
+  #layout-groups > :is(:nth-child(2), :nth-child(3), :nth-child(6)) .service-container { flex: 1; min-width: 0; }
+  #layout-groups > :is(:nth-child(2), :nth-child(3)) .service-title { flex: 0 0 41%; }
+  .service-block { padding: 0 !important; margin: .1rem 0 !important; }
+  .service-block-value { font-size: 1rem !important; }
+  /* Recovery and Apps: two across */
+  #layout-groups > :is(:nth-child(4), :nth-child(6)) .services-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #layout-groups > :nth-child(6) .service-card { min-height: 44px; }
+  #layout-groups > :nth-child(6) .service-block-value { font-size: .85rem !important; }
+  #layout-groups > :nth-child(6) .service-block-label, #layout-groups > :nth-child(6) .service-block:nth-child(2),
+  #layout-groups > :nth-child(4) .service-block:nth-child(n+3), #layout-groups > :nth-child(3) .service-block:nth-child(3) { display: none; }
+  #layout-groups > :nth-child(4) .service-block-value { font-size: .9rem !important; }
+  /* Links: big enough to tap */
+  .bookmark-group-name { display: none; }
+  #layout-groups .bookmark-group ul, #layout-groups .bookmark-list { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  .bookmark a { height: 44px !important; display: flex !important; align-items: center; border-radius: 12px !important; }
+  .bookmark a > * { height: auto !important; align-self: center; }
+  .chart { height: 70px !important; }
+  #layout-groups > :nth-child(6) .service-icon { display: none; }
+  #layout-groups > :nth-child(6) .service-name { padding-left: .35rem; }
+}
+@media (max-width: 399px) {
+  #layout-groups > :nth-child(4) .service-block-value { font-size: .8rem !important; }
+  #layout-groups > :nth-child(6) .service-block-value { font-size: .75rem !important; }
+  [data-name="Network"] .chart .bottom-3, [data-name="Network"] .chart .bottom-3 * { font-size: .8rem !important; }
+  [data-name="Network"] .chart .bottom-3.left-3 { right: 7rem; }
+}
+/* A phone turned sideways can scroll, and doesn't dim like the Pixel display */
+@media (max-height: 479px) and (min-width: 800px) {
+  html, body { overflow: auto !important; }
+  #inner_wrapper { animation: none; }
+  body.night #inner_wrapper { opacity: 1; }
+}

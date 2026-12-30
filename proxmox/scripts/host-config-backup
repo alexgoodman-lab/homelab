@@ -1,0 +1,30 @@
+#!/bin/bash
+# Saves the Proxmox host's own settings and scripts beside the container backups, so Kopia copies them too.
+# Left out on purpose: private keys, API token secrets and two-factor secrets (/etc/pve/priv and *.key).
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+OUT=/mnt/pve/data/dump/host-config
+KEEP=30          # newest copies to keep
+READER=101000    # user "spark" in the samba container, so Kopia can read it
+WANT="etc/pve etc/network/interfaces etc/fstab etc/hosts etc/hostname etc/resolv.conf etc/apt
+etc/systemd/system/mnt-pve-data.mount etc/systemd/system/glances.service etc/glances
+etc/cron.d etc/backup-check.conf etc/ssd-check.conf etc/ssh/sshd_config.d
+usr/local/sbin root/homelab-report.py"
+MUST="etc/pve/storage.cfg etc/pve/jobs.cfg etc/systemd/system/mnt-pve-data.mount etc/cron.d/backup-check usr/local/sbin/backup-check"
+
+fail() { echo "PROBLEM  host settings: $1"; rm -f "$new"; exit 1; }
+mountpoint -q /mnt/pve/data || fail "the 8 TB drive isn't mounted"
+umask 077; mkdir -p "$OUT" && chown $READER:0 "$OUT" && chmod 500 "$OUT"
+file=$OUT/spark-server-$(date +%F).tar.gz; new=$file.new
+
+list=""; missing=""
+for f in $WANT; do [ -e "/$f" ] && list+=" $f" || missing+=" /$f"; done
+tar czf "$new" -C / --warning=no-file-changed --exclude='etc/pve/priv' --exclude='*.key' $list
+[ $? -le 1 ] || fail "the copy couldn't be made"      # 1 only means a file changed while it was being read
+inside=$(tar tzf "$new") || fail "the copy is damaged"
+for f in $MUST; do grep -qE "^$f$|^etc/pve/.*/${f##*/}$" <<<"$inside" || fail "/$f is missing from the copy"; done
+grep -qE '^etc/pve/priv|\.key$' <<<"$inside" && fail "a private key got into the copy"
+chown $READER:0 "$new" && chmod 400 "$new" && mv "$new" "$file" || fail "the copy couldn't be saved"
+ls -1 "$OUT"/spark-server-*.tar.gz | sort -r | tail -n +$((KEEP+1)) | xargs -r rm -f --
+
+echo "OK       host settings: $(grep -vc '/$' <<<"$inside") files in $file"
+[ -z "$missing" ] || echo "         not on this server:$missing"

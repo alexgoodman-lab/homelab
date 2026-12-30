@@ -1,0 +1,229 @@
+- Live:
+    - CPU:
+        icon: mdi-cpu-64-bit
+        widget:
+          type: glances
+          url: http://192.168.1.10:61208
+          username: glances
+          password: "<GLANCES_PASSWORD>"
+          version: 4
+          metric: cpu
+          refreshInterval: 5000
+          chartMin: 0
+          chartMax: 100
+    - Temperature:
+        icon: mdi-thermometer
+        widget:
+          type: glances
+          url: http://192.168.1.10:61208
+          username: glances
+          password: "<GLANCES_PASSWORD>"
+          version: 4
+          metric: sensor:Package id 0
+          refreshInterval: 5000
+          chartMin: 0
+          chartMax: 100
+    - Memory:
+        icon: mdi-memory
+        widget:
+          type: glances
+          url: http://192.168.1.10:61208
+          username: glances
+          password: "<GLANCES_PASSWORD>"
+          version: 4
+          metric: memory
+          refreshInterval: 5000
+    - Network:
+        icon: mdi-swap-vertical
+        widget:
+          type: glances
+          url: http://192.168.1.10:61208
+          username: glances
+          password: "<GLANCES_PASSWORD>"
+          version: 4
+          metric: network:nic0
+          refreshInterval: 5000
+- Status:
+    - Proxmox:
+        icon: mdi-server
+        href: https://192.168.1.10:8006
+        widget:
+          type: proxmox
+          fields: ["lxc", "resources.mem"]
+          highlight:
+            resources.mem:
+              valueOnly: true
+              numeric:
+                - {level: danger, when: gte, value: 95}
+                - {level: warn, when: gte, value: 85}
+          url: https://192.168.1.10:8006
+          username: viewer@pve!homepage
+          password: "<PROXMOX_TOKEN_SECRET>"
+          node: spark-server
+    - Pi-hole:
+        icon: mdi-shield-check
+        href: http://192.168.1.11/admin
+        widget:
+          type: pihole
+          fields: ["queries", "blocked_percent"]
+          url: http://192.168.1.11
+          version: 6
+          key: "<PIHOLE_APP_PASSWORD>"
+    - Uptime Kuma:
+        icon: mdi-chart-line
+        href: http://192.168.1.12:3001/status/home
+        widget:
+          type: uptimekuma
+          fields: ["up", "down"]
+          highlight:
+            down:
+              valueOnly: true
+              numeric:
+                - {level: danger, when: gt, value: 0}
+          url: http://192.168.1.12:3001
+          slug: home
+    - Healthchecks:
+        icon: mdi-heart-pulse
+        href: https://healthchecks.io
+        widget:
+          type: healthchecks
+          highlight:
+            status:
+              valueOnly: true
+              string:
+                - {level: danger, when: equals, value: "Down"}
+                - {level: warn, when: regex, value: "Grace|Paused"}
+          url: https://healthchecks.io
+          key: "<HEALTHCHECKS_READ_ONLY_KEY>"
+          uuid: "<SPARK_SERVER_CHECK_ID>"
+- Storage:
+    - 8 TB Drive:
+        icon: mdi-harddisk
+        href: https://192.168.1.10:8006
+        widget:
+          type: customapi
+          url: https://192.168.1.10:8006/api2/json/nodes/spark-server/storage/data/status
+          refreshInterval: 60000
+          method: GET
+          headers:
+            Authorization: PVEAPIToken=viewer@pve!homepage=<PROXMOX_TOKEN_SECRET>
+          mappings:
+            - {field: data.used, label: Used, format: bytes}
+            - {field: data.avail, label: Available, format: bytes}
+            - {field: data.total, label: Total, format: bytes}
+    - SSD:
+        icon: mdi-chip
+        href: https://192.168.1.10:8006
+        widget:
+          type: customapi
+          url: https://192.168.1.10:8006/api2/json/nodes/spark-server/storage/local-lvm/status
+          refreshInterval: 60000
+          method: GET
+          headers:
+            Authorization: PVEAPIToken=viewer@pve!homepage=<PROXMOX_TOKEN_SECRET>
+          mappings:
+            - {field: data.used, label: Used, format: bytes}
+            - {field: data.avail, label: Available, format: bytes}
+            - {field: data.total, label: Total, format: bytes}
+- Apps:
+    - Jellyfin:
+        icon: mdi-play-circle
+        href: http://192.168.1.12:8096
+        widget:
+          type: jellyfin
+          url: http://192.168.1.12:8096
+          key: "<JELLYFIN_API_KEY>"
+          version: 2
+          enableBlocks: true
+          fields: ["movies", "series", "episodes"]
+    - Immich:
+        icon: mdi-image-multiple
+        href: http://192.168.1.12:2283
+        widget:
+          type: immich
+          fields: ["photos", "videos", "storage"]
+          url: http://192.168.1.12:2283
+          key: "<IMMICH_API_KEY>"
+          version: 2
+    - Speedtest:
+        icon: mdi-speedometer
+        href: http://192.168.1.12:8765
+        widget:
+          type: speedtest
+          url: http://192.168.1.12:8765
+          version: 2
+          key: "<SPEEDTEST_API_TOKEN>"
+          bitratePrecision: 0
+    - Sonarr:
+        icon: mdi-television-classic
+        href: http://192.168.1.12:8989
+        widget:
+          type: sonarr
+          fields: ["wanted", "queued"]
+          url: http://192.168.1.12:8989
+          key: "<SONARR_API_KEY>"
+    - Radarr:
+        icon: mdi-movie-open
+        href: http://192.168.1.12:7878
+        widget:
+          type: radarr
+          fields: ["wanted", "queued"]
+          url: http://192.168.1.12:7878
+          key: "<RADARR_API_KEY>"
+- Recovery:
+    - Containers:
+        icon: mdi-package-variant-closed
+        href: https://healthchecks.io/checks/<CONTAINERS_CHECK_ID>/details/
+        widget:
+          type: healthchecks
+          url: https://healthchecks.io
+          key: "<HEALTHCHECKS_READ_ONLY_KEY>"
+          uuid: "<CONTAINERS_CHECK_ID>"
+          highlight:
+            status:
+              valueOnly: true
+              string:
+                - {level: danger, when: equals, value: "Down"}
+                - {level: warn, when: regex, value: "Grace|Paused"}
+    - Immich DB:
+        icon: mdi-database
+        href: https://healthchecks.io/checks/<IMMICH_CHECK_ID>/details/
+        widget:
+          type: healthchecks
+          url: https://healthchecks.io
+          key: "<HEALTHCHECKS_READ_ONLY_KEY>"
+          uuid: "<IMMICH_CHECK_ID>"
+          highlight:
+            status:
+              valueOnly: true
+              string:
+                - {level: danger, when: equals, value: "Down"}
+                - {level: warn, when: regex, value: "Grace|Paused"}
+    - Photos:
+        icon: mdi-image-sync
+        href: https://healthchecks.io/checks/<KOPIA_CHECK_ID>/details/
+        widget:
+          type: healthchecks
+          url: https://healthchecks.io
+          key: "<HEALTHCHECKS_READ_ONLY_KEY>"
+          uuid: "<KOPIA_CHECK_ID>"
+          highlight:
+            status:
+              valueOnly: true
+              string:
+                - {level: danger, when: equals, value: "Down"}
+                - {level: warn, when: regex, value: "Grace|Paused"}
+    - Drive health:
+        icon: mdi-stethoscope
+        href: https://healthchecks.io/checks/<DRIVE_CHECK_ID>/details/
+        widget:
+          type: healthchecks
+          url: https://healthchecks.io
+          key: "<HEALTHCHECKS_READ_ONLY_KEY>"
+          uuid: "<DRIVE_CHECK_ID>"
+          highlight:
+            status:
+              valueOnly: true
+              string:
+                - {level: danger, when: equals, value: "Down"}
+                - {level: warn, when: regex, value: "Grace|Paused"}

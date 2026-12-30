@@ -1,0 +1,72 @@
+#!/bin/bash
+# Gives container 101 only the four folders it uses, instead of the whole 8 TB drive.
+# split-mounts          make the change (asks first)
+# split-mounts --undo   put the old setting back
+CT=101
+DATA=/mnt/pve/data
+FOLDERS="media photos downloads transcodes"
+CONF=/etc/pve/lxc/$CT.conf
+OLD=/root/$CT.conf.before-split
+WAIT=${WAIT:-10}
+
+die() { echo; echo "STOPPED: $1"; exit 1; }
+apps() { pct exec $CT -- docker ps --format '{{.Names}}' 2>/dev/null </dev/null | sort; }
+off() { echo "Shutting down container $CT (up to 3 minutes)..."; pct shutdown $CT --timeout 180 || die "container $CT didn't shut down. Nothing was changed."; }
+settle() {   # wait until the same apps are running again
+  for i in $(seq 30); do now=$(apps); [ -z "$(comm -23 <(echo "$1") <(echo "$now"))" ] && return 0; sleep "$WAIT"; done; return 1
+}
+undo() {
+  [ -s $OLD ] || die "there is no saved setting to go back to"
+  pct status $CT | grep -q running && off
+  cat $OLD > $CONF && pct start $CT && echo "The old setting is back and container $CT is starting."
+}
+
+if [ "$1" = "--undo" ]; then undo; exit; fi
+[ -z "$1" ] || die "use split-mounts or split-mounts --undo"
+
+# ---- checks first: nothing is changed until all of these pass ----
+mountpoint -q $DATA || die "the 8 TB drive isn't mounted"
+pct config $CT | grep -q '^lock:' && die "container $CT is busy, probably with a backup. Try again later."
+if ! pct config $CT | grep -q "^mp0: $DATA,mp=/data"; then
+  pct config $CT | grep -q "^mp0: $DATA/media,mp=/data/media" && { echo "Already done."; exit 0; }
+  die "mp0 isn't what I expected. Check: pct config $CT"
+fi
+pct config $CT | grep -qE '^mp[1-9]' && die "there are other folders lent to $CT. Check: pct config $CT"
+pct status $CT | grep -q running || die "container $CT isn't running"
+for f in $FOLDERS; do [ -d "$DATA/$f" ] || die "$DATA/$f doesn't exist"; done
+before=$(apps); [ -n "$before" ] || die "couldn't list the apps in container $CT"
+used=$(pct exec $CT -- sh -c 'docker inspect -f "{{range .Mounts}}{{println .Source}}{{end}}" $(docker ps -aq)' </dev/null | grep -E '^/data(/|$)' | sort -u)
+for p in $used; do
+  top=$(echo "$p" | cut -d/ -f3)
+  [[ " $FOLDERS " == *" $top "* ]] || die "an app uses $p, which isn't one of the four folders. Nothing was changed."
+done
+
+echo "Apps running: $(echo "$before" | wc -l). Folders they use:"; echo "$used" | sed 's/^/  /'
+read -rp "Every app will be down for a few minutes. Type yes to go ahead: " a
+[ "$a" = yes ] || { echo "Nothing was changed."; exit 0; }
+
+# ---- the change ----
+cp $CONF $OLD || die "couldn't save the old setting"
+off
+i=0; set --
+for f in $FOLDERS; do set -- "$@" "-mp$i" "$DATA/$f,mp=/data/$f"; i=$((i+1)); done
+if ! pct set $CT "$@" || ! pct start $CT; then
+  echo "That didn't work, so I'm putting the old setting back."; undo; exit 1
+fi
+
+# ---- does it work? ----
+echo "Waiting for the apps..."; bad=0
+ok() { echo "OK       $1"; }; no() { echo "PROBLEM  $1"; bad=1; }
+settle "$before" && ok "all $(echo "$before" | wc -l) apps are running" || no "not running: $(comm -23 <(echo "$before") <(apps) | tr '\n' ' ')"
+for f in $FOLDERS; do
+  pct exec $CT -- setpriv --reuid 1000 --regid 1000 --clear-groups sh -c "touch /data/$f/.split-test && rm /data/$f/.split-test" </dev/null 2>/dev/null \
+    && ok "/data/$f can be read and written" || no "/data/$f can't be written"
+done
+pct exec $CT -- test -e /data/dump </dev/null && no "/data/dump is still visible" || ok "the backups are out of reach"
+pct config $CT | grep -q '^dev0: /dev/dri/renderD128' && ok "the graphics chip is still lent to it" || no "dev0 is missing"
+for u in "Jellyfin http://192.168.1.12:8096/health" "Immich http://192.168.1.12:2283/api/server/ping"; do
+  for t in $(seq 12); do curl -fsS -m 5 -o /dev/null "${u#* }" 2>/dev/null && break; [ "$t" = 12 ] || sleep "$WAIT"; done
+  curl -fsS -m 5 -o /dev/null "${u#* }" 2>/dev/null && ok "${u%% *} answers" || no "${u%% *} doesn't answer yet"
+done
+echo; if [ $bad = 0 ]; then echo "DONE. Now play something in Jellyfin and open a photo in Immich."
+else echo "Something needs a look. To go back: split-mounts --undo"; fi

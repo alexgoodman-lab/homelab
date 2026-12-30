@@ -1,0 +1,64 @@
+#!/bin/bash
+# Checks the newest backups and the 8 TB drive, then reports each result to Healthchecks.io
+# Setup: backup-check --setup      Run by hand: backup-check
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+CONF=/etc/backup-check.conf
+DATA=/mnt/pve/data
+DAY=1440   # minutes
+
+if [ "$1" = "--setup" ]; then
+  umask 077; : > "$CONF.new"
+  for item in "CONTAINERS|Container backups" "IMMICH|Immich database" "DRIVE|8 TB drive"; do
+    while :; do
+      read -rp "Ping URL for '${item#*|}': " url || exit 1
+      [[ $url =~ ^https://hc-ping\.com/[A-Za-z0-9/_-]+$ ]] && break
+      echo "  That should start with https://hc-ping.com/ - try again"
+    done
+    echo "${item%%|*}=$url" >> "$CONF.new"
+  done
+  mv "$CONF.new" "$CONF"; echo "Saved."; exit 0
+fi
+
+[ -r "$CONF" ] || { echo "Run this first: backup-check --setup"; exit 1; }
+. "$CONF"
+
+report() {   # name, ping URL, problems (empty means OK)
+  local url=$2
+  if [ -n "$3" ]; then echo "PROBLEM  $1"; echo "$3" | sed 's/^/           /'; url=$2/fail
+  else echo "OK       $1"; fi
+  curl -fsS -m 15 --retry 3 -o /dev/null --data-raw "${3:-OK}" "$url" || echo "         (couldn't reach Healthchecks.io)"
+}
+
+# 1. Every container, and Proxmox's own settings, has a backup from the last 24 hours that isn't damaged
+bad=""
+ids=$(pct list | awk 'NR>1 {print $1}')
+[ -n "$ids" ] || bad="Couldn't list the containers"
+for id in $ids; do
+  name=$(pct config "$id" | awk '/^hostname:/ {print $2}')
+  file=$(find "$DATA/dump" -name "vzdump-lxc-$id-*.tar.zst" -mmin -$DAY 2>/dev/null | sort | tail -1)
+  if [ -z "$file" ]; then bad+="$id $name: no backup in the last 24 hours"$'\n'
+  elif ! zstd -tq "$file" 2>/dev/null; then bad+="$id $name: the newest backup is damaged"$'\n'; fi
+done
+file=$(find "$DATA/dump/host-config" -name "spark-server-*.tar.gz" -mmin -$DAY 2>/dev/null | sort | tail -1)
+if [ -z "$file" ]; then bad+="Proxmox settings: no copy in the last 24 hours"$'\n'
+elif ! gzip -t "$file" 2>/dev/null; then bad+="Proxmox settings: the newest copy is damaged"$'\n'; fi
+report "Container backups" "$CONTAINERS" "${bad%$'\n'}"
+
+# 2. Immich saved its database in the last 24 hours, and the file isn't damaged
+bad=""
+file=$(find "$DATA/photos/backups" -name "immich-db-backup-*.sql.gz" -mmin -$DAY 2>/dev/null | sort | tail -1)
+if [ -z "$file" ]; then bad="No database backup in the last 24 hours"
+elif ! gzip -t "$file" 2>/dev/null; then bad="The newest database backup is damaged"; fi
+report "Immich database" "$IMMICH" "$bad"
+
+# 3. The 8 TB drive is mounted, healthy, and has space left
+bad=""
+if ! mountpoint -q "$DATA"; then bad="The 8 TB drive isn't mounted"
+else
+  disk=/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE "$DATA")" | head -1)
+  smartctl -H "$disk" | grep -q PASSED || bad+="The drive's own health test didn't pass"$'\n'
+  bad+=$(smartctl -A "$disk" | awk '($1==5 || $1==197 || $1==198) && $10+0 > 0 {print $2 ": " $10 " bad spots on the disk"}')
+  full=$(df --output=pcent "$DATA" | tail -1 | tr -dc 0-9)
+  [ "$full" -lt 90 ] || bad+=$'\n'"The drive is $full% full"
+fi
+report "8 TB drive" "$DRIVE" "$(echo "$bad" | sed '/^$/d')"

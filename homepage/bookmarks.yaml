@@ -1,0 +1,25 @@
+- Dock:
+    - Proxmox:
+        - icon: mdi-server
+          href: https://192.168.1.10:8006
+          description: ""
+    - Dockge:
+        - icon: mdi-restart
+          href: http://192.168.1.12:5001
+          description: ""
+    - Monitors:
+        - icon: mdi-chart-line
+          href: http://192.168.1.12:3001/dashboard
+          description: ""
+    - Alerts:
+        - icon: mdi-bell-outline
+          href: https://discord.com/app
+          description: ""
+    - Tailscale:
+        - icon: mdi-vpn
+          href: https://login.tailscale.com/admin/machines
+          description: ""
+    - Router:
+        - icon: mdi-router-wireless
+          href: http://192.168.1.1
+          description: ""

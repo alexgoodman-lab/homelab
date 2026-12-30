@@ -1,0 +1,30 @@
+title: SPARK // HOMELAB
+theme: dark
+color: neutral
+iconStyle: theme
+headerStyle: clean
+blockStyle: refined
+statusStyle: dot
+useEqualHeights: true
+disableCollapse: true
+hideVersion: true
+layout:
+  Live:
+    style: row
+    columns: 2
+  Status:
+    style: row
+    columns: 1
+  Storage:
+    style: row
+    columns: 2
+  Apps:
+    style: row
+    columns: 4
+  Dock:
+    header: false
+    style: row
+    columns: 4
+  Recovery:
+    style: row
+    columns: 4

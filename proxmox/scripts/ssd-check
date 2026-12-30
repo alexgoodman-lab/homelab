@@ -1,0 +1,49 @@
+#!/bin/bash
+# Warns through Healthchecks.io when the SSD or a container's disk is filling up.
+# ssd-check --setup   save the ping URL       ssd-check         check now
+# ssd-check --trim    hand back freed space   LIMIT=1 ssd-check send a test alert
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+CONF=/etc/ssd-check.conf
+LIMIT=${LIMIT:-80}   # percent
+
+running() { pct list | awk 'NR>1 && $2=="running" {print $1}'; }
+name() { pct config "$1" | awk '/^hostname:/ {print $2}'; }
+used() {   # how full a container's disk is, with a second try in case it is restarting
+  local n
+  for try in 1 2; do
+    n=$(timeout 30 pct exec "$1" -- df --output=pcent / 2>/dev/null </dev/null | tail -1 | tr -dc 0-9)
+    [ -n "$n" ] && break
+    [ $try = 1 ] && sleep 20
+  done
+  echo "$n"
+}
+
+case "$1" in
+  --setup)
+    while :; do
+      read -rp "Ping URL for 'SSD space': " url || exit 1
+      [[ $url =~ ^https://hc-ping\.com/[A-Za-z0-9/_-]+$ ]] && break
+      echo "  That should start with https://hc-ping.com/ - try again"
+    done
+    (umask 077; echo "PING=$url" > "$CONF"); echo "Saved."; echo ;;
+  --trim) for id in $(running); do pct fstrim "$id"; done; exit ;;
+  "") ;;
+  *) echo "Use: ssd-check, ssd-check --setup or ssd-check --trim"; exit 1 ;;
+esac
+[ -r "$CONF" ] || { echo "Run this first: ssd-check --setup"; exit 1; }
+. "$CONF"
+
+all=""; bad=""
+note() {   # label, percent
+  if [ -z "$2" ]; then bad+="$1: couldn't be checked"$'\n'; all+="  $1: ?"$'\n'; return; fi
+  all+="  $1: $2%"$'\n'
+  [ "$2" -ge "$LIMIT" ] && bad+="$1 is $2% full"$'\n'
+}
+for id in $(running); do note "$(name "$id") container's disk ($id)" "$(used "$id")"; done
+note "SSD space shared by the containers" "$(lvs --noheadings -o data_percent pve/data 2>/dev/null | tr -d ' ' | cut -d. -f1)"
+note "Proxmox's own disk" "$(df --output=pcent / | tail -1 | tr -dc 0-9)"
+
+printf '%s' "$all"
+if [ -n "$bad" ]; then echo "PROBLEM"; printf '%s' "$bad" | sed 's/^/  /'; url=$PING/fail; text=${bad%$'\n'}
+else echo "OK: everything is under $LIMIT%"; url=$PING; text=$all; fi
+curl -fsS -m 15 --retry 3 -o /dev/null --data-raw "$text" "$url" || echo "(couldn't reach Healthchecks.io)"

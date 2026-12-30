@@ -1,0 +1,17 @@
+# Real settings never go in this repo. Only the .example versions do.
+.env
+services.yaml
+widgets.yaml
+healthcheck
+*ping-url.txt
+*-check.conf
+*.tar.gz
+*.key
+
+# What the scripts write
+last-result.txt
+kopia-*.txt
+
+# Data the apps create beside their compose files
+compose/*/*/
+compose/*/*.db*

@@ -1,0 +1,21 @@
+services:
+  aiostreams:
+    image: ghcr.io/viren070/aiostreams:latest
+    container_name: aiostreams
+    restart: unless-stopped
+    ports:
+      - "3003:3000"
+    environment:
+      - BASE_URL=http://192.168.1.12:3003
+      - SECRET_KEY=${SECRET_KEY}
+      - ADDON_NAME=SparkStreams
+      - TZ=America/Vancouver
+      - AIOSTREAMS_AUTH=${AIOSTREAMS_AUTH}
+    volumes:
+      - ./data:/app/data
+    networks:
+      - arrstack_default
+
+networks:
+  arrstack_default:
+    external: true
