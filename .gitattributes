@@ -1,0 +1,3 @@
+# The dashboard styling isn't the point of this repo, so leave it out of GitHub's language bar.
+homepage/*.css -linguist-detectable
+homepage/*.js -linguist-detectable
